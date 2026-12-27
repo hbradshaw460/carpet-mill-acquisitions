@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2d3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Carpet Mills">
+<meta name="description" content="Interactive map of major carpet mill acquisitions and mergers, 2000-2026.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<title>Carpet Mill Acquisitions</title>
+<style>
+:root{--bg:#f4f1ea;--panel:#fff;--ink:#1f2933;--muted:#5f6b76;--line:#d9d3c5;--accent:#1f5f8b;--supplier:#555f6b}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px}
+header{background:#1f2d3a;color:#fff;padding:14px 22px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header h1{font-size:20px;margin:0;font-weight:600;letter-spacing:.2px}
+header .sub{color:#c9d3dc;font-size:12.5px}
+.tabs{margin-left:auto;display:flex;gap:6px}
+.tabs button{background:transparent;border:1px solid #5b6b7a;color:#e6ecf1;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px}
+.tabs button.active{background:#fff;color:#1f2d3a;border-color:#fff;font-weight:600}
+.toolbar{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;padding:10px 22px;background:#ebe6db;border-bottom:1px solid var(--line)}
+.toolbar label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+.searchbox input{width:280px;padding:7px 10px;border:1px solid #b9b1a0;border-radius:6px;font-size:14px;background:#fff}
+.years{min-width:300px}
+.years .row{display:flex;align-items:center;gap:8px}
+.years input[type=range]{width:120px}
+.years .val{font-weight:600;min-width:76px;text-align:center}
+.tags{display:flex;gap:6px;flex-wrap:wrap;max-width:760px}
+.chip{border:1px solid #b9b1a0;background:#fff;border-radius:14px;padding:4px 10px;font-size:12.5px;cursor:pointer;user-select:none;display:inline-flex;align-items:center;gap:6px}
+.chip .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chip.off{opacity:.38;text-decoration:line-through}
+.chip.supplier{border-style:dashed}
+main{display:grid;grid-template-columns:1fr 430px;gap:0;min-height:calc(100vh - 170px)}
+#stage{padding:14px 10px 20px 18px;min-width:0}
+.view{display:none}.view.active{display:block}
+svg#map{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:10px;display:block}
+.hint{color:var(--muted);font-size:12.5px;margin:6px 2px 8px}
+aside{background:var(--panel);border-left:1px solid var(--line);padding:16px 18px 30px;overflow:auto;max-height:calc(100vh - 120px);position:sticky;top:0}
+aside h2{margin:0 0 4px;font-size:19px}
+aside h3{margin:18px 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:4px}
+.meta{color:var(--muted);font-size:12.5px;line-height:1.45}
+.lineage{font-size:13px;line-height:1.45;margin-top:8px;background:#f7f5ef;border-left:3px solid #c9bfa9;padding:6px 10px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.stat{background:#f1ede3;border-radius:6px;padding:6px 10px;font-size:12px;color:var(--muted)}
+.stat b{display:block;font-size:17px;color:var(--ink)}
+.tl{list-style:none;margin:0;padding:0;border-left:2px solid #d7cfbf;margin-left:8px}
+.tl li{position:relative;padding:0 0 14px 18px}
+.tl li:before{content:"";position:absolute;left:-7px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--c,#888);border:2px solid #fff;box-shadow:0 0 0 1px #c9bfa9}
+.tl .yr{font-weight:700;font-size:13px}
+.tl .tg{font-weight:600;font-size:13.5px;margin-top:1px}
+.tl .made{font-size:12.5px;color:#3b4650;margin-top:2px}
+.tl .small{font-size:12px;color:var(--muted);margin-top:2px}
+.tl a{color:var(--accent);font-size:12px}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;color:#fff;margin:3px 4px 0 0}
+.badge{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:4px;margin-left:6px;vertical-align:middle;border:1px solid #999;color:#555}
+.badge.unv{border-color:#b26a00;color:#b26a00;background:#fff6e6}
+.badge.sup{border-style:dashed;border-color:#555f6b}
+.badge.div{border-color:#8b3a2f;color:#8b3a2f}
+.files .folder{font-weight:600;font-size:12.5px;margin:10px 0 3px;color:#2d3a45;word-break:break-all}
+.files .folder .root{color:var(--muted);font-weight:400}
+.files table{width:100%;border-collapse:collapse;font-size:12.5px}
+.files td{padding:3px 4px;border-bottom:1px solid #eee7da;vertical-align:top}
+.files td.dt{white-space:nowrap;color:var(--muted);width:82px;text-align:right}
+.files .why{color:#6b5b3a;font-size:11px}
+.notice{background:#fff8e6;border:1px solid #ecd9a3;border-radius:6px;padding:8px 10px;font-size:12.5px;color:#5d4a17}
+.btn{border:1px solid #b9b1a0;background:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12.5px}
+.btn:hover{background:#f1ede3}
+#tooltip{position:fixed;pointer-events:none;background:#1f2d3a;color:#fff;padding:8px 10px;border-radius:6px;font-size:12.5px;max-width:340px;z-index:50;display:none;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#tooltip b{font-size:13.5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-bottom:16px}
+.card{background:#fff;border:1px solid var(--line);border-left:6px solid #888;border-radius:8px;padding:10px 12px;cursor:pointer}
+.card h4{margin:0 0 4px;font-size:14.5px}
+.card .n{font-size:24px;font-weight:700}
+.card .meta{font-size:12px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.panel h3{margin:0 0 8px;font-size:15px}
+table.deals{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff}
+table.deals th{position:sticky;top:0;background:#ebe6db;text-align:left;padding:6px;border-bottom:1px solid var(--line);cursor:pointer}
+table.deals td{padding:5px 6px;border-bottom:1px solid #eee7da;vertical-align:top}
+table.deals tr:hover{background:#faf7f0}
+table.deals a{color:var(--accent)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:11px;height:11px;border-radius:50%;display:inline-block}
+svg text{font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.node{cursor:pointer}
+.dim{opacity:.18}
+.hl circle,.hl rect{stroke:#e0a100 !important;stroke-width:4px !important}
+footer{padding:10px 22px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
+@media (max-width:1100px){main{grid-template-columns:1fr}aside{position:static;max-height:none;border-left:none;border-top:1px solid var(--line)}}
+
+/* ---------- phone layout ---------- */
+#millList{display:none}
+.scrollhint{display:none}
+button, .chip, a, .node, .card{-webkit-tap-highlight-color:rgba(31,95,139,.18);touch-action:manipulation}
+@media (max-width:760px){
+  html,body{font-size:15px;-webkit-text-size-adjust:100%}
+  header{padding:12px 14px;gap:10px}
+  header h1{font-size:18px}
+  header .sub{font-size:12px}
+  .tabs{margin-left:0;width:100%}
+  .tabs button{flex:1;padding:9px 6px;font-size:14px;min-height:40px}
+  #printBtn{display:none}
+  .toolbar{padding:10px 14px;gap:10px}
+  .toolbar>div{width:100%}
+  .searchbox input{width:100%;font-size:16px;padding:10px}
+  .years{min-width:0}
+  .years .row{gap:6px}
+  .years input[type=range]{flex:1;width:auto;min-width:0;height:32px}
+  .years .val{font-size:14px}
+  .chip{padding:7px 11px;font-size:13px}
+  main{display:flex;flex-direction:column}
+  #stage{padding:8px 10px 12px;order:1}
+  aside{order:2;padding:14px 14px 26px}
+  main.focused aside{order:1;border-top:none;border-bottom:1px solid var(--line)}
+  main.focused #stage{order:2}
+  /* overview: tap-friendly mill list instead of tiny circles */
+  #view-map.overview svg#map, #view-map.overview #legend{display:none}
+  #view-map.overview #millList{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+  .millbtn{display:flex;flex-direction:column;justify-content:space-between;text-align:left;border:none;border-radius:12px;color:#fff;padding:12px 12px 10px;min-height:92px;cursor:pointer;font-family:inherit;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  .millbtn .nm{font-size:16px;font-weight:700;line-height:1.2}
+  .millbtn .ow{font-size:11.5px;opacity:.9;margin-top:4px;line-height:1.25}
+  .millbtn .ct{font-size:13px;font-weight:600;margin-top:6px}
+  .millbtn.sup{border:2px dashed rgba(255,255,255,.8)}
+  /* focused timeline: keep readable, scroll sideways */
+  #view-map.focused .mapwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;background:#fff}
+  #view-map.focused svg#map{width:1000px;max-width:none;border:none;border-radius:0}
+  #view-map.focused .scrollhint{display:block;color:var(--muted);font-size:12px;margin:4px 2px}
+  .hint{font-size:13px}
+  aside h2{font-size:21px}
+  .tl .tg{font-size:15px}.tl .made{font-size:13.5px}.tl .small{font-size:13px}.tl a{font-size:13px}
+  .meta{font-size:13.5px}.lineage{font-size:14px}
+  .btn{padding:8px 14px;font-size:14px;min-height:38px}
+  .cards{grid-template-columns:1fr 1fr}
+  #view-deals{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table.deals{min-width:760px}
+  #view-summary .panel svg{min-width:0}
+  footer{padding:10px 14px}
+}
+@media (max-width:380px){ #view-map.overview #millList{grid-template-columns:1fr} }
+@media print{
+ body{background:#fff}
+ .toolbar,.tabs,.hint,footer .noprint{display:none !important}
+ main{display:block}
+ aside{border:none;max-height:none;overflow:visible}
+ svg#map{border:none}
+ .view{display:none !important}.view.active{display:block !important}
+ table.deals th{position:static}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Carpet Mill Acquisitions Map, 2000–2026</h1>
+    <div class="sub">Who bought whom in U.S. floor covering — built for Grant Bradshaw · research compiled Dec 2026</div>
+  </div>
+  <div class="tabs">
+    <button data-view="map" class="active">Map</button>
+    <button data-view="summary">Summary</button>
+    <button data-view="deals">All deals</button>
+    <button id="printBtn" title="Print this view">Print</button>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="searchbox">
+    <label for="q">Search company, brand or keyword (e.g. Bretlin)</label>
+    <input id="q" type="search" placeholder="Type a company name…" autocomplete="off">
+  </div>
+  <div class="years">
+    <label>Year range</label>
+    <div class="row">
+      <input type="range" id="ymin" min="2000" max="2026" value="2000">
+      <span class="val" id="yval">2000 – 2026</span>
+      <input type="range" id="ymax" min="2000" max="2026" value="2026">
+    </div>
+  </div>
+  <div>
+    <label>Relevance to your work (tap to show/hide)</label>
+    <div class="tags" id="tagChips"></div>
+  </div>
+  <div>
+    <label>Show</label>
+    <div class="tags">
+      <span class="chip" id="supChip">Supplier-side deals</span>
+      <span class="chip" id="ownChip">Ownership changes &amp; sales</span>
+      <button class="btn" id="resetBtn">Reset filters</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <section id="stage">
+    <div class="view active" id="view-map">
+      <div class="hint" id="mapHint"></div>
+      <div id="millList" aria-label="Company groups"></div>
+      <div class="mapwrap"><svg id="map" viewBox="0 0 1200 820" role="img" aria-label="Acquisitions map"></svg></div>
+      <div class="scrollhint">Swipe the timeline sideways to see every year →</div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="view" id="view-summary">
+      <div class="cards" id="cards"></div>
+      <div class="panel"><h3>Deals per year</h3><svg id="chart" viewBox="0 0 1100 360" style="width:100%;height:auto"></svg>
+        <div class="legend"><span><i style="background:#1f5f8b"></i>Mill acquisitions</span><span><i style="background:#9aa3ab"></i>Supplier-side</span><span><i style="background:#d8c7a1"></i>Ownership changes / sales</span></div></div>
+      <div class="panel"><h3>Deals by relevance</h3><svg id="chart2" viewBox="0 0 1100 260" style="width:100%;height:auto"></svg></div>
+      <div class="panel" id="insights"><h3>Headline insights</h3><ul style="line-height:1.55;margin:0;padding-left:20px">
+<li><b>Mohawk</b> made the biggest moves: Dal-Tile (2002, ~$1.47B), Unilin (2005, ~$2.6B), Marazzi (2013, ~$1.52B enterprise value) and IVC (2015, ~$1.15B). Most of that money went into hard surfaces, which turned a carpet maker into the world's largest flooring company.</li>
+<li><b>Shaw</b> became a Berkshire Hathaway company in January 2001 (~$2.1B for ~87%). It then bought Dixie's North Georgia operations, including <b>Bretlin</b> (2003, $205M), Honeywell's U.S. nylon carpet fiber business and SI's Chickamauga backing plant (2005), Anderson hardwood (2007) and USFloors/COREtec (2016).</li>
+<li><b>Engineered Floors</b>, founded by Robert E. Shaw in 2009, became the No. 3 carpet maker by buying Dream Weaver (2011), J+J Flooring (2016) and the assets of bankrupt <b>Beaulieu</b> (2017, ~$90M).</li>
+<li><b>Backing and fiber moved inside the mills:</b> Shaw bought Honeywell nylon fiber, SI backing and Evergreen nylon recycling (2005–06); Mohawk bought Wayn-Tex backing (2005) and Propex's Roanoke secondary backing plant (2006). Mannington bought Phenix and Pharr Fibers and Yarns (2020).</li>
+<li><b>Commercial carpet changed hands:</b> Lees went to Mohawk (2003), Tandus (2012), Desso (2015) and Lexmark (2018) went to Tarkett, J+J went to Engineered Floors (2016), and Dixie's AtlasMasland commercial business went to Mannington (2021).</li>
+<li>By 2019, Floor Covering Weekly reported about 30 U.S. soft-flooring manufacturers, down from about 50 in 2009 and a peak of around 400 mills in the 1970s.</li>
+</ul></div>
+    </div>
+    <div class="view" id="view-deals">
+      <div class="hint" id="dealCount"></div>
+      <table class="deals" id="dealTable"><thead><tr>
+        <th data-k="year">Year</th><th data-k="parent">Parent today</th><th data-k="target">Target / company</th><th data-k="made">What it made</th><th data-k="value">Deal value</th><th data-k="tags">Relevance</th><th>Source</th>
+      </tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <aside id="panel"></aside>
+</main>
+<footer>Sources are linked on each deal. Items marked <span class="badge unv">unverified</span> could not be fully confirmed. Deal values are shown only where a source gives them.</footer>
+<div id="tooltip"></div>
+
+<script id="acq-data" type="application/json">{"parents": [{"id": "shaw", "name": "Shaw Industries", "owner": "Berkshire Hathaway (since 2001)", "hq": "Dalton, GA", "kind": "mill", "color": "#1f5f8b", "lineage": "Roots in Star Dye Co. (1946); public as Shaw Industries 1971. Pre-2000 deals: WestPoint Pepperell carpet & rug division (1987), Armstrong's carpet division/Evans & Black (1989), Salem Carpet Mills and Amoco's polypropylene fiber plants (1992), merger with Queen Carpets (1998). Berkshire Hathaway agreed to buy Shaw in 2000 and closed in January 2001."}, {"id": "mohawk", "name": "Mohawk Industries", "owner": "Public (NYSE: MHK)", "hq": "Calhoun, GA", "kind": "mill", "color": "#8b3a2f", "lineage": "From Shuttleworth Brothers (1878) via Mohawk Carpet Mills and Mohasco; Mohawk Industries spun off 1988, IPO 1992. Pre-2000 deals: Horizon Industries (1992), Karastan Bigelow (1993), merger with Aladdin Mills (1994), Galaxy Carpet Mills (1995), Diamond Rug & Carpet Mills (1997), World Carpets (1998), Image Industries and Durkan Patterned Carpets (1999)."}, {"id": "ef", "name": "Engineered Floors", "owner": "Private (founded 2009 by Robert E. Shaw)", "hq": "Dalton, GA", "kind": "mill", "color": "#2f7d4f", "lineage": "Founded in 2009 by Robert E. Shaw after he retired from Shaw Industries; started as a solution-dyed PET (PureColor) fiber and carpet producer. Now the No. 3 U.S. carpet maker after buying Dream Weaver, J+J and Beaulieu's assets."}, {"id": "interface", "name": "Interface", "owner": "Public (Nasdaq: TILE)", "hq": "Atlanta, GA", "kind": "mill", "color": "#6a4c93", "lineage": "Pioneer of carpet tile in the U.S. Pre-2000 deals include Heuga (1988) and Bentley Mills (1993); Bentley Prince Street was later sold (Interface announced the sale in 2012). FLOR is Interface's own residential carpet tile brand, not an acquisition."}, {"id": "tarkett", "name": "Tarkett", "owner": "Private since 2021 (Deconinck family / Wendel-backed Tarkett Participation)", "hq": "Paris, France (North America: Chagrin Falls / Dalton)", "kind": "mill", "color": "#c0761a", "lineage": "Formed in 1997 by the merger of France's Sommer Allibert and Sweden's Tarkett. Entered sports surfaces with FieldTurf (minority 2004, acquired 2005)."}, {"id": "dixie", "name": "The Dixie Group", "owner": "Public (Nasdaq: DXYN)", "hq": "Chattanooga, TN", "kind": "mill", "color": "#b03a6b", "lineage": "Dixie Mercerizing (1920); entered carpet via Candlewick Yarns (1951). In the 1990s bought Carriage Industries (incl. Bretlin needlebond), Masland Carpets, Danube, General Felt (merged into Bretlin) and Globaltex (became part of Bretlin). Sold those North Georgia operations, including Bretlin, to Shaw in 2003."}, {"id": "mannington", "name": "Mannington Mills", "owner": "Private (Campbell family)", "hq": "Salem, NJ", "kind": "mill", "color": "#3d6b7a", "lineage": "Founded 1915; historically a resilient/hard surface maker. Entered rubber (Burke, 2008), LVT globally (Amtico, 2012) and residential carpet plus yarn (Phenix / Pharr Fibers and Yarns, 2020)."}, {"id": "milliken", "name": "Milliken & Company (Floor Covering)", "owner": "Private", "hq": "Spartanburg, SC (floor covering: LaGrange/Calhoun, GA)", "kind": "mill", "color": "#4f6d2f", "lineage": "Diversified textile and chemical company with a long-standing commercial carpet tile business."}, {"id": "marquis", "name": "Marquis Industries (Kraus)", "owner": "Private", "hq": "Chatsworth, GA", "kind": "mill", "color": "#7a6a3d", "lineage": "Kraus was founded in 1959 in Kitchener, Ontario, with U.S. operations in Chatsworth, GA. Hilco acquired Kraus in 2012; Kraus became part of Marquis Industries in 2020."}, {"id": "suppliers", "name": "Supplier-side owners", "owner": "Fiber, backing, yarn and nylon suppliers (not mills)", "hq": "Various", "kind": "supplier", "color": "#555f6b", "lineage": "Ownership changes among the companies that supply carpet fiber, yarn, backing and nylon to the mills. Tagged supplier-side because they shape the chemistry and materials side of Grant's work."}], "deals": [{"parent": "shaw", "year": "2001", "date": "Jan 7, 2001", "target": "Shaw Industries itself (bought by Berkshire Hathaway)", "made": "World's largest tufted carpet and rug maker at the time", "value": "~$2.1 billion for ~87.3% interest", "tags": ["ownership change"], "side": "mill", "status": "verified", "notes": "Berkshire agreed to the deal in 2000; closing was January 2001. Not a mill buying a mill, but it set Shaw's ownership for the whole period.", "source_title": "VectorShift Research – Berkshire Hathaway acquires Shaw Industries (cites Berkshire FY2000 10-K)", "source_url": "https://vectorshift.ai/research/deals/berkshire-hathaway-shaw-industries-2001", "aliases": ["Berkshire", "Buffett"], "type": "ownership change", "id": "d001"}, {"parent": "shaw", "year": "2003", "date": "Agreement Sep 4, 2003; completed by Nov 2003", "target": "The Dixie Group – North Georgia operations (Carriage Carpets, Bretlin, Globaltex)", "made": "Factory-built housing carpet, needlebond/indoor-outdoor carpet (Bretlin), yarn extrusion, tufting, dyeing, finishing and carpet recycling", "value": "$205.0 million cash purchase price (~$180 million net of retained liabilities)", "tags": ["residential carpet", "fiber/yarn", "commercial carpet"], "side": "mill", "status": "verified", "notes": "This is the Bretlin deal. Bretlin was Dixie's needlebond / indoor-outdoor carpet brand (Dixie got it with Carriage Industries in the 1990s), not primarily a backing maker. Assets included yarn, tufting, dyeing, finishing, needlebond, distribution facilities in Calhoun, a needlebond plant in Dalton and a carpet recycling plant in Lafayette. Shaw's own history page lists it under 2003; a Floor Daily piece says December 2003.", "source_title": "Chattanoogan.com – Dixie Group Completes Sale To Shaw Industries (Nov 12, 2003)", "source_url": "https://www.chattanoogan.com/2003/11/12/43326/Dixie-Group-Completes-Sale-To-Shaw-Industries.aspx", "aliases": ["Bretlin", "Bretland", "Carriage", "Globaltex", "Dixie", "needlebond", "needlepunch"], "type": "acquisition", "id": "d002"}, {"parent": "shaw", "year": "2005", "date": "Announced 2005; closing expected Q4 2005", "target": "Honeywell – U.S. nylon carpet fiber business", "made": "Nylon carpet fiber plants in Anderson, Clemson and Columbia, SC; Zeftron and Anso nylon brands; 50% of Evergreen Nylon Recycling", "value": "", "tags": ["fiber/yarn", "chemistry/compounding"], "side": "supplier", "status": "verified", "notes": "Supplier-side: a mill buying a fiber supplier.", "source_title": "Textile World – Shaw To Acquire Honeywell Nylon Carpet Fiber And SI Carpet Backing Operations (Oct 2005)", "source_url": "https://www.textileworld.com/textile-world/textile-news/2005/10/shaw-to-acquire-honeywell-nylon-carpet-fiber-and-si-carpet-backing-operations/", "aliases": ["Honeywell", "Zeftron", "Anso", "Evergreen"], "type": "acquisition", "id": "d003"}, {"parent": "shaw", "year": "2005", "date": "Announced 2005; closing expected fall 2005", "target": "SI Corporation – woven carpet backing plant, Chickamauga, GA", "made": "Woven polypropylene carpet backing", "value": "", "tags": ["backing"], "side": "supplier", "status": "verified", "notes": "Supplier-side: backing plant bought from SI Corp (Synthetic Industries).", "source_title": "Textile World – Shaw To Acquire Honeywell Nylon Carpet Fiber And SI Carpet Backing Operations (Oct 2005)", "source_url": "https://www.textileworld.com/textile-world/textile-news/2005/10/shaw-to-acquire-honeywell-nylon-carpet-fiber-and-si-carpet-backing-operations/", "aliases": ["SI Corp", "SI Corporation", "Chickamauga", "Synthetic Industries"], "type": "acquisition", "id": "d004"}, {"parent": "shaw", "year": "2006", "date": "Apr 2006", "target": "Evergreen Nylon Recycling (remaining 50% from DSM)", "made": "Nylon 6 depolymerization recycling of post-consumer carpet, Augusta, GA", "value": "", "tags": ["chemistry/compounding", "fiber/yarn"], "side": "supplier", "status": "verified", "notes": "Shaw already held Honeywell's 50% from the 2005 fiber deal.", "source_title": "Floor Daily – Shaw Completes 100% Ownership of Evergreen (Apr 2006)", "source_url": "https://www.floordaily.net/flooring-news/shaw-completes-100-ownership-of-evergreen/", "aliases": ["Evergreen", "DSM", "nylon recycling"], "type": "acquisition", "id": "d005"}, {"parent": "shaw", "year": "2007", "date": "", "target": "Anderson Hardwood Floors (Anderson Family of Companies)", "made": "Hardwood flooring", "value": "", "tags": ["hard surface"], "side": "mill", "status": "verified", "notes": "", "source_title": "FloorBiz – Shaw Industries Agrees To Acquire The Anderson Family Of Companies", "source_url": "https://www.floorbiz.com/BizNews/NPViewArticle.asp?cmd=view&articleid=2463", "aliases": ["Anderson"], "type": "acquisition", "id": "d006"}, {"parent": "shaw", "year": "2009", "date": "", "target": "Sportexe Construction Services", "made": "Synthetic turf / sports surfacing", "value": "", "tags": ["other"], "side": "mill", "status": "verified", "notes": "", "source_title": "Shaw Industries – A History of Success", "source_url": "https://shawinc.com/Our-Company/History", "aliases": ["Sportexe"], "type": "acquisition", "id": "d007"}, {"parent": "shaw", "year": "2011", "date": "", "target": "Southwest Greens International", "made": "Synthetic turf, including residential", "value": "", "tags": ["other"], "side": "mill", "status": "verified", "notes": "", "source_title": "Shaw Industries – A History of Success", "source_url": "https://shawinc.com/Our-Company/History", "aliases": ["Southwest Greens"], "type": "acquisition", "id": "d008"}, {"parent": "shaw", "year": "2016", "date": "Completed Dec 5, 2016", "target": "USFloors", "made": "COREtec composite-core luxury vinyl, cork and bamboo flooring", "value": "", "tags": ["hard surface"], "side": "mill", "status": "verified", "notes": "", "source_title": "Shaw Industries – Shaw Industries Acquires USFloors (Dec 5, 2016)", "source_url": "https://shawinc.com/Newsroom/Press-Releases/Shaw-Industries-Acquires-USFloors", "aliases": ["USFloors", "US Floors", "COREtec", "Coretec"], "type": "acquisition", "id": "d009"}, {"parent": "shaw", "year": "2017", "date": "", "target": "Tricycle, Inc.", "made": "Digital carpet sampling and visualization technology", "value": "", "tags": ["other"], "side": "mill", "status": "verified", "notes": "", "source_title": "Shaw Industries – A History of Success", "source_url": "https://shawinc.com/Our-Company/History", "aliases": ["Tricycle"], "type": "acquisition", "id": "d010"}, {"parent": "shaw", "year": "2018", "date": "", "target": "Sanquhar Tile Services (STS), Scotland", "made": "Carpet tile manufacturing (UK/Europe)", "value": "", "tags": ["commercial carpet"], "side": "mill", "status": "verified", "notes": "", "source_title": "Shaw Industries – A History of Success", "source_url": "https://shawinc.com/Our-Company/History", "aliases": ["Sanquhar", "STS"], "type": "acquisition", "id": "d011"}, {"parent": "shaw", "year": "2021", "date": "", "target": "Watershed Geosynthetics (controlling interest)", "made": "Engineered geosynthetic turf covers for landfills, erosion control and mining", "value": "", "tags": ["other"], "side": "mill", "status": "verified", "notes": "Outside flooring; included because it is on the requested list.", "source_title": "Shaw Industries – A History of Success", "source_url": "https://shawinc.com/Our-Company/History", "aliases": ["Watershed"], "type": "acquisition", "id": "d012"}, {"parent": "shaw", "year": "2023", "date": "", "target": "Watershed Solar (controlling interest)", "made": "PowerCap solar arrays on landfills and slopes", "value": "", "tags": ["other"], "side": "mill", "status": "verified", "notes": "Outside flooring; included because it is on the requested list.", "source_title": "Shaw Industries – A History of Success", "source_url": "https://shawinc.com/Our-Company/History", "aliases": ["Watershed"], "type": "acquisition", "id": "d013"}, {"parent": "mohawk", "year": "2000", "date": "Nov 14, 2000", "target": "Crown Crafts – wovens division", "made": "Woven throws, bedspreads and coverlets", "value": "", "tags": ["other"], "side": "mill", "status": "verified", "notes": "", "source_title": "FundingUniverse – History of Mohawk Industries", "source_url": "https://www.fundinguniverse.com/company-histories/mohawk-industries-inc-history/", "aliases": ["Crown Crafts"], "type": "acquisition", "id": "d014"}, {"parent": "mohawk", "year": "2002", "date": "Mar 20, 2002", "target": "Dal-Tile International", "made": "Ceramic tile and natural stone", "value": "~$1.47 billion (stock and cash)", "tags": ["hard surface"], "side": "mill", "status": "verified", "notes": "Announced 2001; closed March 2002. Made Mohawk the world's largest flooring company.", "source_title": "Mohawk Industries Form 10-K filings (SEC EDGAR), acquisitions notes", "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000851968&type=10-K", "aliases": ["Dal-Tile", "Daltile", "Dal Tile", "American Olean"], "type": "acquisition", "id": "d015"}, {"parent": "mohawk", "year": "2003", "date": "May 5, 2003", "target": "International Marble and Granite of Colorado", "made": "Distributor of natural stone slabs and tile", "value": "", "tags": ["hard surface"], "side": "mill", "status": "verified", "notes": "", "source_title": "Mohawk Industries Form 10-K filings (SEC EDGAR), acquisitions notes", "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000851968&type=10-K", "aliases": ["International Marble"], "type": "acquisition", "id": "d016"}, {"parent": "mohawk", "year": "2003", "date": "Nov 10, 2003", "target": "Lees Carpet (Burlington Industries commercial carpet division)", "made": "Commercial carpet", "value": "~$350 million cash", "tags": ["commercial carpet"], "side": "mill", "status": "verified", "notes": "", "source_title": "Mohawk Industries Form 10-K filings (SEC EDGAR), acquisitions notes", "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000851968&type=10-K", "aliases": ["Lees", "Burlington"], "type": "acquisition", "id": "d017"}, {"parent": "mohawk", "year": "2005", "date": "Oct 31, 2005", "target": "Unilin Holding NV (Belgium)", "made": "Laminate flooring (Quick-Step), panels/chipboard, insulation; click-locking patents", "value": "~€2.2 billion (~$2.6 billion), net of cash", "tags": ["hard surface"], "side": "mill", "status": "verified", "notes": "", "source_title": "Mohawk Industries Form 10-K filings (SEC EDGAR), acquisitions notes", "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000851968&type=10-K", "aliases": ["Unilin", "Quick-Step", "Quickstep", "Unilin Flooring"], "type": "acquisition", "id": "d018"}, {"parent": "mohawk", "year": "2005", "date": "", "target": "Wayn-Tex – backing assets (Waynesboro and Hillsville, VA)", "made": "Primary and secondary carpet backing, incl. Optiback", "value": "", "tags": ["backing"], "side": "supplier", "status": "verified", "notes": "Supplier-side. Mohawk's 10-K reports 2005 purchases of a carpet backing manufacturer's assets plus a stone distributor for ~$67.6 million combined.", "source_title": "Floor Daily – Mohawk Expands on Backing Plant Purchase (Mar 2006)", "source_url": "https://www.floordaily.net/flooring-news/mohawk-expands-on-backing-plant-purchase", "aliases": ["Wayn-Tex", "Wayntex", "Waynesboro", "Optiback"], "type": "acquisition", "id": "d019"}, {"parent": "mohawk", "year": "2006", "date": "Agreed Feb/Mar 2006", "target": "Propex Fabrics – secondary backing plant, Roanoke, AL", "made": "Secondary carpet backing (~470 employees)", "value": "~$73 million (10-K: 2006 backing manufacturer assets)", "tags": ["backing"], "side": "supplier", "status": "verified", "notes": "Supplier-side. The 10-K figure is for 'certain assets of a carpet backing manufacturer' in 2006.", "source_title": "Mohawk Industries – Agrees to Acquire Carpet Backing Plant (Mar 1, 2006)", "source_url": "https://mohawkind.gcs-web.com/news-releases/news-release-details/mohawk-industries-inc-agrees-acquire-carpet-backing-plant", "aliases": ["Propex", "Roanoke"], "type": "acquisition", "id": "d020"}, {"parent": "mohawk", "year": "2007", "date": "Aug 13, 2007", "target": "Columbia Forest Products – wood flooring assets", "made": "Prefinished solid and engineered hardwood (US and Malaysia)", "value": "~$147 million cash", "tags": ["hard surface"], "side": "mill", "status": "verified", "notes": "", "source_title": "Mohawk Industries Form 10-K filings (SEC EDGAR), acquisitions notes", "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000851968&type=10-K", "aliases": ["Columbia Forest"], "type": "acquisition", "id": "d021"}, {"parent": "mohawk", "year": "2013", "date": "Jan 10, 2013", "target": "Pergo", "made": "Laminate flooring (U.S. and Nordic countries)", "value": "~$145 million", "tags": ["hard surface"], "side": "mill", "status": "verified", "notes": "", "source_title": "Mohawk Industries Form 10-K filings (SEC EDGAR), acquisitions notes", "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000851968&type=10-K", "aliases": ["Pergo"], "type": "acquisition", "id": "d022"}, {"parent": "mohawk", "year": "2013", "date": "Apr 3, 2013", "target": "Marazzi Group (Italy)", "made": "Ceramic tile (global)", "value": "~$1.52 billion enterprise value incl. acquired debt", "tags": ["hard surface"], "side": "mill", "status": "verified", "notes": "", "source_title": "Mohawk Industries Form 10-K filings (SEC EDGAR), acquisitions notes", "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000851968&type=10-K", "aliases": ["Marazzi"], "type": "acquisition", "id": "d023"}, {"parent": "mohawk", "year": "2013", "date": "May 3, 2013", "target": "Spano (Belgium)", "made": "Panel board (chipboard/MDF)", "value": "~$160 million", "tags": ["hard surface"], "side": "mill", "status": "verified", "notes": "", "source_title": "Mohawk Industries Form 10-K filings (SEC EDGAR), acquisitions notes", "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000851968&type=10-K", "aliases": ["Spano"], "type": "acquisition", "id": "d024"}, {"parent": "mohawk", "year": "2015", "date": "Jun 12, 2015", "target": "IVC Group (Belgium/Luxembourg)", "made": "Luxury vinyl tile (LVT) and fiberglass sheet vinyl; Moduleo, IVC", "value": "~$1.15 billion", "tags": ["hard surface"], "side": "mill", "status": "verified", "notes": "", "source_title": "Mohawk Industries Form 10-K filings (SEC EDGAR), acquisitions notes", "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000851968&type=10-K", "aliases": ["IVC", "Moduleo"], "type": "acquisition", "id": "d025"}, {"parent": "mohawk", "year": "2015", "date": "May 2015", "target": "KAI Group", "made": "Ceramic tile (Bulgarian/European producer)", "value": "~$195 million", "tags": ["hard surface"], "side": "mill", "status": "verified", "notes": "", "source_title": "Mohawk Industries Form 10-K filings (SEC EDGAR), acquisitions notes", "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000851968&type=10-K", "aliases": ["KAI"], "type": "acquisition", "id": "d026"}, {"parent": "mohawk", "year": "2015", "date": "Dec 7, 2015", "target": "Xtratherm (Ireland)", "made": "Insulation boards", "value": "~$159 million", "tags": ["other"], "side": "mill", "status": "verified", "notes": "", "source_title": "Mohawk Industries Form 10-K filings (SEC EDGAR), acquisitions notes", "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000851968&type=10-K", "aliases": ["Xtratherm"], "type": "acquisition", "id": "d027"}, {"parent": "mohawk", "year": "2017", "date": "Apr 4, 2017", "target": "Emilceramica / Emilgroup (Italy)", "made": "Ceramic tile", "value": "~$186 million", "tags": ["hard surface"], "side": "mill", "status": "verified", "notes": "", "source_title": "Mohawk Industries Form 10-K filings (SEC EDGAR), acquisitions notes", "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000851968&type=10-K", "aliases": ["Emilceramica", "Emilgroup", "Emil"], "type": "acquisition", "id": "d028"}, {"parent": "mohawk", "year": "2018", "date": "Jul 2, 2018", "target": "Godfrey Hirst Group (Australia/New Zealand)", "made": "Carpet and flooring (leading ANZ flooring company)", "value": "~$401 million", "tags": ["residential carpet"], "side": "mill", "status": "verified", "notes": "", "source_title": "Mohawk Industries Form 10-K filings (SEC EDGAR), acquisitions notes", "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000851968&type=10-K", "aliases": ["Godfrey Hirst", "Feltex"], "type": "acquisition", "id": "d029"}, {"parent": "mohawk", "year": "2018", "date": "Nov 16, 2018", "target": "Eliane S/A Revestimentos Cerâmicos (Brazil)", "made": "Ceramic tile", "value": "Cash paid ~$149 million; ~$99 million of debt acquired", "tags": ["hard surface"], "side": "mill", "status": "verified", "notes": "", "source_title": "Mohawk Industries Form 10-K filings (SEC EDGAR), acquisitions notes", "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000851968&type=10-K", "aliases": ["Eliane"], "type": "acquisition", "id": "d030"}, {"parent": "mohawk", "year": "2022", "date": "Jul 2022", "target": "Foss Floors (Rome & Chatsworth, GA)", "made": "Nonwoven needlepunch floor coverings and rugs from recycled PET", "value": "", "tags": ["residential carpet", "fiber/yarn"], "side": "mill", "status": "verified", "notes": "One of two 2022 Flooring North America acquisitions totaling ~$164.5 million per the 10-K.", "source_title": "Wynnchurch Capital – Sells Foss Floors (Jul 26, 2022)", "source_url": "https://www.wynnchurch.com/news/wynnchurch-capital-sells-foss-floors", "aliases": ["Foss"], "type": "acquisition", "id": "d031"}, {"parent": "mohawk", "year": "2022", "date": "", "target": "Commercial flooring trim and accessories business (U.S., name not disclosed in 10-K)", "made": "Flooring trim, transitions and installation accessories", "value": "", "tags": ["hard surface"], "side": "mill", "status": "unverified", "notes": "Named only by description in Mohawk's 10-K; the other of the two 2022 Flooring NA deals (~$164.5 million combined).", "source_title": "Mohawk Industries Form 10-K filings (SEC EDGAR), acquisitions notes", "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000851968&type=10-K", "aliases": ["Performance Accessories", "accessories"], "type": "acquisition", "id": "d032"}, {"parent": "mohawk", "year": "2023", "date": "", "target": "Vitromex (Mexico)", "made": "Ceramic tile", "value": "Agreed ~$293 million cash (Jun 2022); closed Q1 2023", "tags": ["hard surface"], "side": "mill", "status": "verified", "notes": "Closed Q1 2023 together with Elizabeth; combined ~$515.5 million.", "source_title": "Mohawk Industries Form 10-K filings (SEC EDGAR), acquisitions notes", "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000851968&type=10-K", "aliases": ["Vitromex"], "type": "acquisition", "id": "d033"}, {"parent": "mohawk", "year": "2023", "date": "", "target": "Elizabeth Revestimentos (Brazil)", "made": "Porcelain and ceramic tile", "value": "", "tags": ["hard surface"], "side": "mill", "status": "verified", "notes": "Closed Q1 2023; combined with Vitromex ~$515.5 million.", "source_title": "Ceramic World Web – Mohawk Industries acquires Brazilian company Elizabeth (Nov 2022)", "source_url": "https://ceramicworldweb.com/en/news/mohawk-industries-acquires-brazilian-company-elizabeth", "aliases": ["Elizabeth"], "type": "acquisition", "id": "d034"}, {"parent": "ef", "year": "2011", "date": "Dec 2011", "target": "Dream Weaver Carpet Industries (Chatsworth, GA)", "made": "Residential carpet made with PureColor solution-dyed PET", "value": "", "tags": ["residential carpet", "fiber/yarn"], "side": "mill", "status": "verified", "notes": "", "source_title": "FloorBiz – Engineered Floors Expands with Acquisition of Dream Weaver (Dec 12, 2011)", "source_url": "https://floorbiz.com/BizNews/NPViewArticle.asp?ArticleID=7181", "aliases": ["Dream Weaver"], "type": "acquisition", "id": "d035"}, {"parent": "ef", "year": "2016", "date": "Merger announced Dec 2015; closed by early 2016 (reported April 2016)", "target": "J+J Flooring Group (J&J Industries)", "made": "Commercial carpet and carpet tile", "value": "", "tags": ["commercial carpet"], "side": "mill", "status": "verified", "notes": "J+J's own site says 2016.", "source_title": "Floor Covering News – Engineered Floors merges with J&J Industries (Dec 18, 2015)", "source_url": "https://www.fcnews.net/2015/12/engineered-floors-merges-with-jj-industries/", "aliases": ["J&J", "J+J", "JJ Industries", "J and J"], "type": "acquisition", "id": "d036"}, {"parent": "ef", "year": "2017", "date": "Finalized Nov 4, 2017", "target": "Beaulieu of America – substantially all operating assets", "made": "Residential and commercial carpet (Beaulieu, Cambridge, Bolyu, Aqua), needlepunch (Murray Fabrics), fiber extrusion and carpet backing (Bridgeport backing plant)", "value": "~$90 million (court-approved sale, per WSJ headline)", "tags": ["residential carpet", "commercial carpet", "fiber/yarn", "backing"], "side": "mill", "status": "verified", "notes": "Beaulieu filed for bankruptcy in July 2017. Before that it had absorbed Coronet, Columbus Mills, Marglen and Hollytex, and was the first U.S. carpet company to integrate into fiber extrusion and carpet backing.", "source_title": "Floor Daily – Engineered Floors Finalizes Purchase of Beaulieu Assets (Nov 9, 2017)", "source_url": "https://www.floordaily.net/flooring-news/engineered-floors-finalizes-purchase-of-beaulieu-assets/", "aliases": ["Beaulieu", "Bolyu", "Aqua", "Cambridge", "Murray", "Coronet", "Hollytex", "Marglen", "Bridgeport"], "type": "acquisition", "id": "d037"}, {"parent": "interface", "year": "2018", "date": "Agreed 2018; completed 2018", "target": "nora systems (Germany)", "made": "Rubber flooring", "value": "~$420 million", "tags": ["hard surface"], "side": "mill", "status": "verified", "notes": "", "source_title": "Interface – Agrees to Acquire Nora Systems (~$420 million)", "source_url": "https://investors.interface.com/news/news-details/2018/Interface-Agrees-to-Acquire-Nora-Systems/default.aspx", "aliases": ["nora", "nora systems"], "type": "acquisition", "id": "d038"}, {"parent": "tarkett", "year": "2005", "date": "Dec 2005", "target": "Johnsonite (Chagrin Falls, OH)", "made": "Resilient flooring, rubber, wall base and flooring accessories", "value": "", "tags": ["hard surface", "chemistry/compounding"], "side": "mill", "status": "verified", "notes": "", "source_title": "Floor Daily – Tarkett Announces Acquisition of Johnsonite (Dec 8, 2005)", "source_url": "https://www.floordaily.net/flooring-news/tarkett-announces-acquisition-of-johnsonite/", "aliases": ["Johnsonite"], "type": "acquisition", "id": "d039"}, {"parent": "tarkett", "year": "2005", "date": "", "target": "FieldTurf (Canada)", "made": "Synthetic turf / sports surfaces", "value": "", "tags": ["other"], "side": "mill", "status": "verified", "notes": "Minority stake in 2004, acquired 2005.", "source_title": "Tarkett 2024 Universal Registration Document – History", "source_url": "https://www.tarkett-group.com/app/uploads/2025/03/02132956/tarkett-urd-2024-english.pdf", "aliases": ["FieldTurf"], "type": "acquisition", "id": "d040"}, {"parent": "tarkett", "year": "2010", "date": "Dec 2010", "target": "Centiva (incl. NAFCO brand)", "made": "Luxury vinyl tile (LVT)", "value": "", "tags": ["hard surface"], "side": "mill", "status": "verified", "notes": "", "source_title": "Floor Daily – Tarkett Acquires Resilient Flooring Firm Centiva (Dec 1, 2010)", "source_url": "https://www.floordaily.net/flooring-news/tarkett-acquires-resilient-flooring-firm-centiva/", "aliases": ["Centiva", "NAFCO"], "type": "acquisition", "id": "d041"}, {"parent": "tarkett", "year": "2012", "date": "Closed Sep 28, 2012", "target": "Tandus Group", "made": "Commercial modular carpet, broadloom, woven and Powerbond hybrid resilient", "value": "", "tags": ["commercial carpet"], "side": "mill", "status": "verified", "notes": "", "source_title": "Tarkett press release – Tarkett Acquires Tandus Flooring (Sep 26, 2012)", "source_url": "https://www.tarkett-group.com/app/uploads/2021/12/23115040/26-09-2012-pr-tarkett-acquires-tandus.pdf", "aliases": ["Tandus", "Powerbond", "Tandus Centiva"], "type": "acquisition", "id": "d042"}, {"parent": "tarkett", "year": "2015", "date": "Announced Oct 30, 2014; completed Jan 2015", "target": "Desso (Netherlands)", "made": "Commercial carpet and carpet tile; artificial turf", "value": "", "tags": ["commercial carpet"], "side": "mill", "status": "verified", "notes": "", "source_title": "Desso – Tarkett has completed the acquisition of Desso (Jan 2, 2015)", "source_url": "https://desso.co.za/news-events/news-overview/2015/1/tarkett-has-completed-the-acquisition-of-desso-one-of-the-european-leaders-in-commercial-carpets/", "aliases": ["Desso"], "type": "acquisition", "id": "d043"}, {"parent": "tarkett", "year": "2018", "date": "Completed Oct 1, 2018", "target": "Lexmark Carpet Mills", "made": "Hospitality carpet (printed/solution-dyed broadloom)", "value": "", "tags": ["commercial carpet"], "side": "mill", "status": "verified", "notes": "Lexmark had bought Northwest Carpets (hospitality solution-dyed broadloom) in 2015.", "source_title": "GlobeNewswire – Tarkett completes the acquisition of Lexmark (Oct 1, 2018)", "source_url": "https://www.globenewswire.com/news-release/2018/10/01/1587418/0/en/Tarkett-completes-the-acquisition-of-Lexmark-reinforcing-its-presence-in-the-North-America-hospitality-segment.html", "aliases": ["Lexmark", "Northwest Carpets"], "type": "acquisition", "id": "d044"}, {"parent": "dixie", "year": "2000", "date": "Jul 2000", "target": "Fabrica International (Santa Ana, CA)", "made": "High-end luxury carpet and rugs", "value": "$18 million cash for 90% (+$2 million for remainder; contingent payments up to $52.5 million)", "tags": ["residential carpet"], "side": "mill", "status": "verified", "notes": "", "source_title": "Orange County Business Journal – Dixie Group Buys Fabrica International (Jul 16, 2000)", "source_url": "https://www.ocbj.com/imported/dixie-group-buys-fabrica-international/", "aliases": ["Fabrica"], "type": "acquisition", "id": "d045"}, {"parent": "dixie", "year": "2012", "date": "", "target": "Colormaster dye house and Crown Rugs", "made": "Carpet dyeing; rugs", "value": "", "tags": ["chemistry/compounding", "residential carpet"], "side": "mill", "status": "verified", "notes": "", "source_title": "The Dixie Group – Investor Presentation Q3 2025", "source_url": "https://financialfilings.com/filings/the-dixie-group-inc/investor-presentation/2025/10219004/", "aliases": ["Colormaster", "Crown Rugs"], "type": "acquisition", "id": "d046"}, {"parent": "dixie", "year": "2013", "date": "Jul 2, 2013", "target": "Robertex Associates (incl. Carousel brand)", "made": "Wool carpet and rugs", "value": "", "tags": ["residential carpet", "fiber/yarn"], "side": "mill", "status": "verified", "notes": "", "source_title": "Floor Daily – Dixie Group Completes Acquisition of Robertex (Jul 2, 2013)", "source_url": "https://www.floordaily.net/flooring-news/dixie-group-completes-acquisition-of-robertex/", "aliases": ["Robertex", "Carousel"], "type": "acquisition", "id": "d047"}, {"parent": "dixie", "year": "2014", "date": "", "target": "Atlas Carpet Mills (Los Angeles)", "made": "Commercial broadloom and carpet tile", "value": "$17.5 million", "tags": ["commercial carpet"], "side": "mill", "status": "verified", "notes": "", "source_title": "Textile World – Dixie Group Acquires Atlas Carpet Mills (May 2014)", "source_url": "https://www.textileworld.com/textile-world/textile-news/2014/05/dixie-group-acquires-atlas-carpet-mills/", "aliases": ["Atlas"], "type": "acquisition", "id": "d048"}, {"parent": "dixie", "year": "2014", "date": "Sep 2014", "target": "Burtco Enterprises (Dalton, GA)", "made": "Tapistron computerized yarn placement carpet for hospitality", "value": "$2.3 million", "tags": ["commercial carpet"], "side": "mill", "status": "verified", "notes": "", "source_title": "Chattanooga Times Free Press – Dixie Group buys Burtco (Sep 25, 2014)", "source_url": "https://www.timesfreepress.com/news/2014/sep/25/dixie-group-buys-burtco/", "aliases": ["Burtco", "Tapistron"], "type": "acquisition", "id": "d049"}, {"parent": "dixie", "year": "2003", "date": "", "target": "SOLD: North Georgia operations (Carriage, Bretlin, Globaltex) to Shaw", "made": "See Shaw 2003", "value": "$205.0 million cash", "tags": ["residential carpet"], "side": "mill", "status": "verified", "notes": "Divestiture, shown so Dixie's timeline is complete. Counted under Shaw.", "source_title": "Chattanoogan.com – Dixie Group Completes Sale To Shaw Industries (Nov 12, 2003)", "source_url": "https://www.chattanoogan.com/2003/11/12/43326/Dixie-Group-Completes-Sale-To-Shaw-Industries.aspx", "aliases": ["Bretlin", "Carriage", "Globaltex"], "type": "divestiture", "id": "d050"}, {"parent": "mannington", "year": "2008", "date": "Jun 2008", "target": "Burke Industries (San Jose, CA)", "made": "Rubber flooring tile, wall base, stair treads, accessories and adhesives", "value": "", "tags": ["hard surface", "chemistry/compounding"], "side": "mill", "status": "verified", "notes": "Mannington later sold Burke to Polycorp (reported 2025).", "source_title": "Floor Daily – Mannington Buys Rubber Flooring Firm Burke (Jun 26, 2008)", "source_url": "https://www.floordaily.net/flooring-news/mannington-buys-rubber-flooring-firm-burke/", "aliases": ["Burke", "Mercer", "Endura"], "type": "acquisition", "id": "d051"}, {"parent": "mannington", "year": "2012", "date": "Mar 5, 2012", "target": "Amtico International (UK)", "made": "Luxury vinyl flooring", "value": "", "tags": ["hard surface"], "side": "mill", "status": "verified", "notes": "", "source_title": "The Manufacturer – Mannington Mills takes over Amtico International (Mar 2012)", "source_url": "https://www.themanufacturer.com/articles/mannington-mills-takes-over-amtico-international/", "aliases": ["Amtico"], "type": "acquisition", "id": "d052"}, {"parent": "mannington", "year": "2020", "date": "Announced Nov 2019; completed Feb 2020", "target": "Phenix Flooring and Pharr Fibers and Yarns", "made": "Residential carpet; carpet yarn and fiber", "value": "", "tags": ["residential carpet", "fiber/yarn"], "side": "mill", "status": "verified", "notes": "", "source_title": "Floor Covering Weekly – Mannington finalizes acquisition of Phenix (Feb 3, 2020)", "source_url": "https://www.floorcoveringweekly.com/main/features/mannington-finalizes-acquisition-of-phenix-28655", "aliases": ["Phenix", "Pharr", "Pharr Yarns"], "type": "acquisition", "id": "d053"}, {"parent": "mannington", "year": "2021", "date": "Announced Jun 2021; closed 2021", "target": "AtlasMasland Commercial (from The Dixie Group)", "made": "Commercial carpet (Atlas and Masland Contract)", "value": "$20.5 million (+ ~$7 million retained assets; ~$27.5 million effective)", "tags": ["commercial carpet"], "side": "mill", "status": "verified", "notes": "", "source_title": "Chattanooga Times Free Press – Dixie Group $27.5 million sale of commercial carpet business (Sep 16, 2021)", "source_url": "https://www.timesfreepress.com/news/2021/sep/16/shares-dixie-jump-after-sale-commercial-carpet-bus/", "aliases": ["AtlasMasland", "Atlas", "Masland", "Masland Contract"], "type": "acquisition", "id": "d054"}, {"parent": "milliken", "year": "2009", "date": "Oct 6, 2009", "target": "Constantine LLC (Calhoun, GA)", "made": "Commercial broadloom, carpet tile, resilient and hard surface", "value": "", "tags": ["commercial carpet", "hard surface"], "side": "mill", "status": "verified", "notes": "", "source_title": "AZoBuild – Milliken & Company Acquires Hard Surface Flooring Company (Constantine, Oct 2009)", "source_url": "https://www.azobuild.com/news.aspx?newsID=7270", "aliases": ["Constantine"], "type": "acquisition", "id": "d055"}, {"parent": "milliken", "year": "2015", "date": "Sep 2015", "target": "Ontera Modular Carpets (Sydney, Australia)", "made": "Commercial modular carpet", "value": "", "tags": ["commercial carpet"], "side": "mill", "status": "verified", "notes": "", "source_title": "Textile World – Milliken Acquires Assets of Ontera Modular Carpets (Sep 2015)", "source_url": "https://www.textileworld.com/textile-world/fiber-world/2015/09/milliken-acquires-assets-of-ontera-modular-carpets-pty-ltd/", "aliases": ["Ontera"], "type": "acquisition", "id": "d056"}, {"parent": "marquis", "year": "2012", "date": "", "target": "Kraus acquired by Hilco", "made": "Carpet manufacturer (Canada/US)", "value": "", "tags": ["residential carpet"], "side": "mill", "status": "verified", "notes": "", "source_title": "Kraus Flooring – About Kraus", "source_url": "https://krausflooring.com/company/", "aliases": ["Kraus", "Hilco"], "type": "ownership change", "id": "d057"}, {"parent": "marquis", "year": "2020", "date": "", "target": "Kraus becomes part of Marquis Industries", "made": "Carpet manufacturer", "value": "", "tags": ["residential carpet"], "side": "mill", "status": "verified", "notes": "", "source_title": "Kraus Flooring – About Kraus", "source_url": "https://krausflooring.com/company/", "aliases": ["Kraus", "Marquis"], "type": "ownership change", "id": "d058"}, {"parent": "suppliers", "year": "2004", "date": "Apr 30, 2004", "target": "Invista (formerly DuPont Textiles & Interiors) bought by Koch Industries", "made": "Nylon 6,6 fiber and intermediates; Stainmaster, Antron carpet fiber brands", "value": "$4.2 billion incl. assumed debt", "tags": ["fiber/yarn", "chemistry/compounding"], "side": "supplier", "status": "verified", "notes": "", "source_title": "Floor Daily – Koch Acquisition of Invista Finalized", "source_url": "https://www.floordaily.net/flooring-news/koch-acquisition-of-invista-finalized", "aliases": ["Invista", "Koch", "DuPont", "Stainmaster", "Antron"], "type": "acquisition", "id": "d059"}, {"parent": "suppliers", "year": "2004", "date": "Completed Dec 2004", "target": "Amoco Fabrics and Fibers (BP) bought by investor group; renamed Propex Fabrics", "made": "Primary and secondary carpet backing; polypropylene fabrics", "value": "", "tags": ["backing", "fiber/yarn"], "side": "supplier", "status": "verified", "notes": "", "source_title": "Textile World – Propex Finalizes AFFC Purchase (Jan 2005)", "source_url": "https://www.textileworld.com/textile-world/textile-news/2005/01/propex-finalizes-affc-purcha", "aliases": ["Amoco", "BP", "Propex", "AFFC"], "type": "acquisition", "id": "d060"}, {"parent": "suppliers", "year": "2006", "date": "Jan 2006", "target": "SI Corporation bought by Propex Fabrics", "made": "Polypropylene fabrics, fibers and carpet backing", "value": "", "tags": ["backing", "fiber/yarn"], "side": "supplier", "status": "verified", "notes": "", "source_title": "Nonwovens Industry – Propex Fabrics", "source_url": "https://www.nonwovens-industry.com/propex-fabrics/", "aliases": ["SI Corp", "SI Corporation", "Synthetic Industries", "Propex"], "type": "acquisition", "id": "d061"}, {"parent": "suppliers", "year": "2007", "date": "Oct 26, 2007", "target": "Universal Fiber Systems bought by The Sterling Group", "made": "Solution-dyed nylon 6, nylon 6,6 and PET carpet fibers", "value": "", "tags": ["fiber/yarn"], "side": "supplier", "status": "verified", "notes": "", "source_title": "The Sterling Group – Completes Acquisition of Universal Fiber Systems (Oct 26, 2007)", "source_url": "https://sterling-group.com/the-sterling-group-l-p-completes-acquisition-of-universal-fiber-systems-llc/", "aliases": ["Universal Fibers", "Universal Fiber", "Sterling"], "type": "acquisition", "id": "d062"}, {"parent": "suppliers", "year": "2009", "date": "", "target": "Solutia's integrated nylon business bought by SK Capital; became Ascend Performance Materials", "made": "Nylon 6,6 polymer and fiber", "value": "", "tags": ["chemistry/compounding", "fiber/yarn"], "side": "supplier", "status": "verified", "notes": "", "source_title": "SK Capital – Completes Acquisition of Solutia Inc.'s Integrated Nylon Business", "source_url": "https://skcapitalpartners.com/sk-capital-partners-completes-acquisition-of-solutia-inc-s-integrated-nylon-business/", "aliases": ["Ascend", "Solutia", "SK Capital"], "type": "acquisition", "id": "d063"}, {"parent": "suppliers", "year": "2009", "date": "Mar 2009", "target": "Propex assets bought out of bankruptcy by Wayzata Investment Partners", "made": "Carpet backing and polypropylene fabrics", "value": "$82 million", "tags": ["backing"], "side": "supplier", "status": "verified", "notes": "", "source_title": "Floor Daily – Propex Gets New Owner for $82 Million in Auction (Mar 25, 2009)", "source_url": "https://www.floordaily.net/flooring-news/propex-gets-new-owner-for-82-million-in-auction/", "aliases": ["Propex", "Wayzata"], "type": "acquisition", "id": "d064"}, {"parent": "suppliers", "year": "2015", "date": "Oct 2015", "target": "Universal Fiber Systems bought by H.I.G. Capital", "made": "Solution-dyed carpet fibers", "value": "", "tags": ["fiber/yarn"], "side": "supplier", "status": "verified", "notes": "", "source_title": "Floor Daily – H.I.G. Capital Acquires Universal Fiber Systems (Oct 5, 2015)", "source_url": "https://www.floordaily.net/flooring-news/hig-capital-acquires-universal-fiber-systems/", "aliases": ["Universal Fibers", "Universal Fiber", "H.I.G."], "type": "acquisition", "id": "d065"}, {"parent": "suppliers", "year": "2014", "date": "", "target": "Knox Fiber (W & J Knox, Scotland) bought by Aquafil", "made": "Carpet yarn processing", "value": "", "tags": ["fiber/yarn"], "side": "supplier", "status": "verified", "notes": "", "source_title": "Aquafil Group – History", "source_url": "https://www.aquafil.com/history/", "aliases": ["Knox", "Aquafil"], "type": "acquisition", "id": "d066"}, {"parent": "suppliers", "year": "2018", "date": "", "target": "Part of Invista's assets bought by Aquafil", "made": "Nylon fiber assets (Asia Pacific)", "value": "~$11.3 million (per Reuters headline; not independently opened)", "tags": ["fiber/yarn"], "side": "supplier", "status": "unverified", "notes": "Aquafil's history lists a 2018 Invista agreement; the value comes from a Reuters headline seen in search results.", "source_title": "Aquafil Group – History", "source_url": "https://www.aquafil.com/history/", "aliases": ["Aquafil", "Invista"], "type": "acquisition", "id": "d067"}, {"parent": "suppliers", "year": "2019", "date": "May 31, 2019", "target": "O'Mara Incorporated bought by Aquafil", "made": "Carpet yarn / fiber processing (USA)", "value": "", "tags": ["fiber/yarn"], "side": "supplier", "status": "verified", "notes": "", "source_title": "Aquafil Group – History", "source_url": "https://www.aquafil.com/history/", "aliases": ["O'Mara", "OMara", "Aquafil"], "type": "acquisition", "id": "d068"}]}</script>
+<!-- Your files: array of {path, name, modified, matches:{parentId:[aliases]}}. Populated by inject_files.py -->
+<script id="grant-files-meta" type="application/json">{"loaded": false}</script>
+<script id="grant-files" type="application/json">[]</script>
+<script id="company-aliases" type="application/json">{
+ "shaw": [
+  "Shaw",
+  "Patcraft",
+  "Queen Carpet",
+  "Queen Carpets",
+  "Bretlin",
+  "Bretland",
+  "Carriage Carpets",
+  "Globaltex",
+  "USFloors",
+  "US Floors",
+  "COREtec",
+  "Anderson Hardwood",
+  "Sportexe",
+  "Southwest Greens",
+  "Sanquhar",
+  "Watershed Geo",
+  "Evergreen Nylon"
+ ],
+ "mohawk": [
+  "Mohawk",
+  "Dal-Tile",
+  "DalTile",
+  "Dal Tile",
+  "Daltile",
+  "Unilin",
+  "Quick-Step",
+  "Quickstep",
+  "Lees Carpet",
+  "Pergo",
+  "Marazzi",
+  "IVC",
+  "Moduleo",
+  "Godfrey Hirst",
+  "Foss Floors",
+  "Foss",
+  "Aladdin",
+  "Alladin",
+  "Karastan",
+  "Durkan",
+  "Wayn-Tex",
+  "Wayn Tex",
+  "Wayne-Tex",
+  "Crown Crafts",
+  "Emilceramica",
+  "Vitromex"
+ ],
+ "ef": [
+  "Engineered Floors",
+  "Dream Weaver",
+  "Beaulieu",
+  "Beauliea",
+  "J & J",
+  "J&J",
+  "J+J",
+  "J + J",
+  "J and J",
+  "Pentz",
+  "Bolyu",
+  "Dreamweaver"
+ ],
+ "interface": [
+  {
+   "alias": "Interface",
+   "exclude_if_path_contains": [
+    ".js.download",
+    ".css",
+    ".download"
+   ]
+  },
+  "nora systems",
+  "Bentley Prince Street"
+ ],
+ "tarkett": [
+  "Tarkett",
+  "Johnsonite",
+  "Tandus",
+  "Desso",
+  "Centiva",
+  "Lexmark",
+  "Collins & Aikman",
+  "Collins and Aikman",
+  "FieldTurf"
+ ],
+ "dixie": [
+  {
+   "alias": "Dixie",
+   "exclude": [
+    "Dixie Color"
+   ],
+   "exclude_if_folder": [
+    "Dixie Color"
+   ]
+  },
+  {
+   "alias": "Dixie Companies",
+   "exclude": [
+    "Dixie Color"
+   ],
+   "exclude_if_folder": [
+    "Dixie Color"
+   ]
+  },
+  "Masland",
+  "Fabrica",
+  "Atlas Carpet",
+  "AtlasMasland",
+  "Robertex",
+  "Burtco",
+  "Carousel",
+  "Colormaster"
+ ],
+ "mannington": [
+  "Mannington",
+  "Phenix Flooring",
+  "Pharr Yarns",
+  "Amtico",
+  "Burke Industries",
+  "AtlasMasland"
+ ],
+ "milliken": [
+  "Milliken",
+  "Constantine",
+  "Ontera"
+ ],
+ "marquis": [
+  "Kraus",
+  "Marquis Industries",
+  "Marquis Ind"
+ ],
+ "suppliers": [
+  "Invista",
+  "Propex",
+  "Universal Fibers",
+  "Universal Fiber",
+  "Aquafil",
+  "Ascend Performance",
+  "Solutia",
+  "Amoco Fabrics",
+  "BP Amoco",
+  "DuPont",
+  "Koch Industries",
+  "O'Mara"
+ ]
+}</script>
+
+<script>
+(function(){
+"use strict";
+var DATA = JSON.parse(document.getElementById('acq-data').textContent);
+var FILES = JSON.parse(document.getElementById('grant-files').textContent || '[]');
+var FMETA = JSON.parse(document.getElementById('grant-files-meta').textContent || '{}');
+var PARENTS = DATA.parents, DEALS = DATA.deals;
+var P = {}; PARENTS.forEach(function(p){P[p.id]=p;});
+var TAGS = ["backing","fiber/yarn","chemistry/compounding","hard surface","commercial carpet","residential carpet","ownership change","other"];
+var TAGCOLOR = {"backing":"#8b5a2b","fiber/yarn":"#2f7d4f","chemistry/compounding":"#6a4c93","hard surface":"#c0761a","commercial carpet":"#1f5f8b","residential carpet":"#b03a6b","ownership change":"#7a6a3d","other":"#7b8794"};
+
+
+var state = {view:'map', focus:null, dealFocus:null, q:'', ymin:2000, ymax:2026, tags:{}, supplier:true, own:true, sortK:'year', sortDir:1, fileScope:null};
+TAGS.forEach(function(t){state.tags[t]=true;});
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function primaryTag(d){ if(d.type!=='acquisition') return 'ownership change'; for(var i=0;i<TAGS.length;i++){ if(d.tags.indexOf(TAGS[i])>=0) return TAGS[i]; } return 'other'; }
+function dealColor(d){ return TAGCOLOR[primaryTag(d)] || '#888'; }
+function dealText(d){ return [d.target,d.made,d.notes,d.value,(d.aliases||[]).join(' '),P[d.parent].name,(d.tags||[]).join(' '),d.year].join(' ').toLowerCase(); }
+
+function visible(d){
+  var y=+d.year; if(y<state.ymin||y>state.ymax) return false;
+  if(!state.supplier && d.side==='supplier') return false;
+  if(!state.own && d.type!=='acquisition') return false;
+  var ok=false; (d.tags||[]).forEach(function(t){ if(state.tags[t]) ok=true; });
+  if(d.type!=='acquisition' && state.tags['ownership change']) ok=true;
+  if(!ok) return false;
+  return true;
+}
+function matchesQ(d){ if(!state.q) return false; return dealText(d).indexOf(state.q)>=0; }
+function parentDeals(pid){ return DEALS.filter(function(d){return d.parent===pid && visible(d);}).sort(function(a,b){return a.year-b.year || a.target.localeCompare(b.target);}); }
+
+/* ---------- tooltip ---------- */
+var tip=document.getElementById('tooltip');
+function showTip(html,ev){ tip.innerHTML=html; tip.style.display='block'; moveTip(ev); }
+function moveTip(ev){ var x=ev.clientX+14,y=ev.clientY+14; var w=tip.offsetWidth,h=tip.offsetHeight; if(x+w>window.innerWidth-8) x=ev.clientX-w-12; if(y+h>window.innerHeight-8) y=ev.clientY-h-12; tip.style.left=x+'px'; tip.style.top=y+'px'; }
+function hideTip(){ tip.style.display='none'; }
+var CANHOVER = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+function bindTip(el, htmlFn){ if(!CANHOVER) return; el.addEventListener('mouseenter',function(e){showTip(htmlFn(),e);}); el.addEventListener('mousemove',moveTip); el.addEventListener('mouseleave',hideTip); }
+
+/* ---------- files ---------- */
+function filesFor(pid, alias){
+  return FILES.filter(function(f){
+    if(!f.matches || !f.matches[pid]) return false;
+    if(alias && f.matches[pid].indexOf(alias)<0) return false;
+    return true;
+  });
+}
+function fileCount(pid){ return FILES.filter(function(f){return f.matches && f.matches[pid];}).length; }
+function renderFiles(pid, alias){
+  return '<div class="notice" style="margin-top:16px">Your file matches are on the laptop version.</div>';
+}
+
+/* ---------- side panel ---------- */
+function tagHtml(d){ return (d.tags||[]).map(function(t){return '<span class="tag" style="background:'+(TAGCOLOR[t]||'#888')+'">'+esc(t)+'</span>';}).join(''); }
+function badges(d){ var b=''; if(d.side==='supplier') b+='<span class="badge sup">supplier-side</span>'; if(d.status==='unverified') b+='<span class="badge unv">unverified</span>'; if(d.type==='divestiture') b+='<span class="badge div">sold</span>'; if(d.type==='ownership change') b+='<span class="badge">ownership change</span>'; return b; }
+
+function renderPanel(){
+  var a=document.getElementById('panel');
+  if(!state.focus){
+    var vis=DEALS.filter(visible);
+    var acq=vis.filter(function(d){return d.type==='acquisition';});
+    var h='<h2>Overview</h2><div class="meta">Tap a mill to see its acquisition history. Use the search box to find a company that was bought, such as Bretlin.</div>';
+    h+='<div class="stats"><div class="stat"><b>'+PARENTS.length+'</b>company groups</div><div class="stat"><b>'+acq.length+'</b>acquisitions shown</div><div class="stat"><b>'+vis.filter(function(d){return d.side==="supplier";}).length+'</b>supplier-side</div></div>';
+    h+='<h3>Bretlin</h3><div class="lineage">“Bretland” from your 2001 TMC letter is almost certainly <b>Bretlin</b>, The Dixie Group’s needlebond / indoor-outdoor carpet brand. <b>Shaw bought it in 2003</b> as part of buying Dixie’s North Georgia operations (Carriage Carpets, Bretlin and Globaltex) for a $205 million cash purchase price. Search “Bretlin” to jump to it.</div>';
+    h+='<h3>Company groups</h3><ul style="padding-left:18px;line-height:1.7">';
+    PARENTS.forEach(function(p){ var n=parentDeals(p.id).length; h+='<li><a href="#" data-p="'+p.id+'" class="plink" style="color:'+p.color+';font-weight:600">'+esc(p.name)+'</a> <span class="meta">— '+n+' shown'+(FMETA.loaded?', '+fileCount(p.id)+' of your files':'')+'</span></li>'; });
+    h+='</ul>';
+    a.innerHTML=h;
+    a.querySelectorAll('.plink').forEach(function(el){ el.addEventListener('click',function(e){e.preventDefault(); focusParent(el.getAttribute('data-p'));}); });
+    return;
+  }
+  var p=P[state.focus];
+  var ds=parentDeals(p.id);
+  var acq=ds.filter(function(d){return d.type==='acquisition';});
+  var h='<button class="btn" id="backBtn">← All mills</button>';
+  h+='<h2 style="margin-top:10px;color:'+p.color+'">'+esc(p.name)+'</h2>';
+  h+='<div class="meta">'+esc(p.owner)+' · '+esc(p.hq)+(p.kind==='supplier'?' · <span class="badge sup">supplier-side</span>':'')+'</div>';
+  h+='<div class="lineage">'+esc(p.lineage)+'</div>';
+  var yrs=acq.map(function(d){return +d.year;});
+  h+='<div class="stats"><div class="stat"><b>'+acq.length+'</b>acquisitions shown</div><div class="stat"><b>'+(yrs.length?Math.min.apply(null,yrs)+'–'+Math.max.apply(null,yrs):'–')+'</b>span</div></div>';
+  h+='<h3>Timeline</h3>';
+  if(!ds.length) h+='<div class="meta">No deals match the current filters.</div>';
+  h+='<ul class="tl">';
+  ds.forEach(function(d){
+    var hit = matchesQ(d);
+    h+='<li id="tl-'+d.id+'" style="--c:'+dealColor(d)+(hit?';background:#fff6d8;border-radius:6px':'')+'"><div class="yr">'+esc(d.year)+(d.date?' <span class="meta" style="font-weight:400">· '+esc(d.date)+'</span>':'')+'</div>';
+    h+='<div class="tg">'+esc(d.target)+badges(d)+'</div>';
+    h+='<div class="made">'+esc(d.made)+'</div>';
+    h+='<div class="small">'+(d.value?'Value: '+esc(d.value):'Value: not disclosed / not found')+'</div>';
+    if(d.notes) h+='<div class="small">'+esc(d.notes)+'</div>';
+    h+='<div>'+tagHtml(d)+'</div>';
+    h+='<div class="small"><a href="'+esc(d.source_url)+'" target="_blank" rel="noopener">'+esc(d.source_title)+'</a>';
+    if(FMETA.loaded){ var n=filesForDeal(p.id,d); if(n.length) h+=' · <a href="#" class="dealfiles" data-d="'+d.id+'">'+n.length+' of your files</a>'; }
+    h+='</div></li>';
+  });
+  h+='</ul>';
+  h+=renderFiles(p.id, state.fileScope);
+  a.innerHTML=h;
+  document.getElementById('backBtn').addEventListener('click',function(){ state.focus=null; state.fileScope=null; state.dealFocus=null; renderAll(); });
+  var af=document.getElementById('allFilesBtn'); if(af) af.addEventListener('click',function(){ state.fileScope=null; renderPanel(); });
+  a.querySelectorAll('.dealfiles').forEach(function(el){ el.addEventListener('click',function(e){ e.preventDefault(); var d=DEALS.filter(function(x){return x.id===el.getAttribute('data-d');})[0]; state.fileScope=bestAlias(p.id,d); renderPanel(); var hh=a.querySelector('.files'); if(hh) hh.scrollIntoView({behavior:'smooth'}); }); });
+  if(state.dealFocus){ var li=document.getElementById('tl-'+state.dealFocus); if(li) li.scrollIntoView({block:'center'}); }
+}
+function dealAliases(pid,d){
+  var al=(d.aliases||[]).slice();
+  return al;
+}
+function filesForDeal(pid,d){
+  var al=dealAliases(pid,d).map(function(x){return x.toLowerCase();});
+  return FILES.filter(function(f){ if(!f.matches||!f.matches[pid]) return false; return f.matches[pid].some(function(m){return al.indexOf(m.toLowerCase())>=0;}); });
+}
+function bestAlias(pid,d){
+  var al=dealAliases(pid,d);
+  for(var i=0;i<al.length;i++){ if(filesFor(pid,al[i]).length) return al[i]; }
+  return null;
+}
+
+/* ---------- map ---------- */
+var SVGNS='http://www.w3.org/2000/svg';
+function E(tag,attrs,parent){ var e=document.createElementNS(SVGNS,tag); for(var k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function wrapText(str,max){ var words=String(str).split(/\s+/), lines=[], cur=''; words.forEach(function(w){ if((cur+' '+w).trim().length>max){ if(cur) lines.push(cur); cur=w; } else cur=(cur+' '+w).trim(); }); if(cur) lines.push(cur); return lines; }
+function shortTarget(d){ var t=d.target.replace(/\s*\(.*?\)\s*/g,' ').replace(/\s+/g,' ').trim(); return t; }
+
+function drawMap(){
+  var svg=document.getElementById('map'); svg.innerHTML='';
+  if(state.focus) drawFocus(svg); else drawOverview(svg);
+  var hint=document.getElementById('mapHint');
+  hint.innerHTML = state.focus ? 'Showing <b>'+esc(P[state.focus].name)+'</b>: acquired companies are placed by year (left = 2000, right = 2026). Tap a bubble for its details. <button class="btn" id="mapBack">← All mills</button>'
+    : 'Each circle is a company group as it stands today; its size reflects how many deals are shown. Tap a mill to open its acquisition history. Small dots around it are the companies it acquired, placed by year.';
+  if(isPhone() && !state.focus) hint.textContent='Tap a mill to open its acquisition history. Use the search box to find a company that was bought, such as Bretlin.';
+  var mb=document.getElementById('mapBack'); if(mb) mb.addEventListener('click',function(){state.focus=null; state.fileScope=null; renderAll();});
+}
+function drawOverview(svg){
+  var cols=5, rows=2, cw=1200/cols, ch=400;
+  PARENTS.forEach(function(p,i){
+    var cx=(i%cols)*cw+cw/2, cy=Math.floor(i/cols)*ch+ch/2+6;
+    var ds=parentDeals(p.id);
+    var g=E('g',{'class':'node','data-p':p.id},svg);
+    var R=46+Math.min(ds.length,22)*1.9;
+    // year ring
+    E('circle',{cx:cx,cy:cy,r:R+30,fill:'none',stroke:'#e6e0d2','stroke-width':1,'stroke-dasharray':'3 4'},g);
+    ds.forEach(function(d,j){
+      var ang = Math.PI*0.80 + (Math.PI*1.40)*(((+d.year)-2000)/26) + ((j%3)-1)*0.06;
+      var rr = R+30 + ((j%2)*9-4);
+      var x=cx+Math.cos(ang)*rr, y=cy+Math.sin(ang)*rr;
+      var c=E('circle',{cx:x,cy:y,r:d.type==='acquisition'?6.5:5,fill:dealColor(d),stroke:'#fff','stroke-width':1.2,'data-d':d.id},g);
+      if(d.side==='supplier') c.setAttribute('stroke','#333'), c.setAttribute('stroke-dasharray','2 1.5');
+      if(matchesQ(d)){ c.setAttribute('r',9); c.setAttribute('stroke','#e0a100'); c.setAttribute('stroke-width','3'); }
+      else if(state.q) c.setAttribute('opacity','.35');
+      bindTip(c,function(){return '<b>'+esc(d.year)+' · '+esc(d.target)+'</b><br>'+esc(d.made)+(d.value?'<br>Value: '+esc(d.value):'')+'<br><i>'+esc((d.tags||[]).join(', '))+'</i>';});
+      c.style.cursor='pointer';
+      c.addEventListener('click',function(ev){ ev.stopPropagation(); hideTip(); focusParent(p.id, d.id); });
+    });
+    var main=E('circle',{cx:cx,cy:cy,r:R,fill:p.color,stroke:'#fff','stroke-width':3},g);
+    if(p.kind==='supplier'){ main.setAttribute('stroke','#222'); main.setAttribute('stroke-dasharray','6 4'); }
+    var pHit = state.q && (p.name.toLowerCase().indexOf(state.q)>=0 || ds.some(matchesQ));
+    if(pHit){ main.setAttribute('stroke','#e0a100'); main.setAttribute('stroke-width','6'); }
+    else if(state.q) g.setAttribute('opacity','.4');
+    var lines=wrapText(p.name,16);
+    var t=E('text',{x:cx,y:cy-(lines.length-1)*9-(p.kind==='supplier'?4:0),fill:'#fff','text-anchor':'middle','font-size':lines.length>2?13:15,'font-weight':600},g);
+    lines.forEach(function(l,k){ var ts=E('tspan',{x:cx,dy:k===0?0:17},t); ts.textContent=l; });
+    var n=ds.filter(function(d){return d.type==='acquisition';}).length;
+    var t2=E('text',{x:cx,y:cy+(lines.length-1)*9+20,fill:'#fff','text-anchor':'middle','font-size':12},g); t2.textContent=n+' deal'+(n===1?'':'s');
+    if(FMETA.loaded){ var fc=fileCount(p.id); var t3=E('text',{x:cx,y:cy+R+18,fill:'#5f6b76','text-anchor':'middle','font-size':11.5},g); t3.textContent= fc? 'Your files: '+fc : ''; }
+    bindTip(main,function(){ var last=ds.length?ds[ds.length-1]:null; return '<b>'+esc(p.name)+'</b><br>'+esc(p.owner)+'<br>'+ds.length+' deals shown'+(last?'<br>Latest: '+esc(last.year)+' '+esc(shortTarget(last)):'')+(FMETA.loaded?'<br>Your files: '+fileCount(p.id):'')+'<br><i>Tap to open history</i>'; });
+    g.addEventListener('click',function(){ hideTip(); focusParent(p.id); });
+  });
+}
+function drawFocus(svg){
+  var p=P[state.focus];
+  var ds=parentDeals(p.id);
+  var W=1200, H=820, left=110, right=1110;
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  var axisY=H-58;
+  E('line',{x1:left-20,y1:axisY,x2:right+20,y2:axisY,stroke:'#c9bfa9','stroke-width':1.5},svg);
+  for(var y=2000;y<=2026;y++){
+    var x=left+(right-left)*((y-2000)/26);
+    E('line',{x1:x,y1:axisY-5,x2:x,y2:axisY+5,stroke:'#c9bfa9'},svg);
+    if(y%2===0 || y===2026){ var tx=E('text',{x:x,y:axisY+22,'text-anchor':'middle','font-size':12,fill:'#5f6b76'},svg); tx.textContent=y; }
+  }
+  var cx=W/2, cy=62;
+  var r=24, lineH=13, gap=12;
+  var top=128, bottom=axisY-16;
+  // items with x by year
+  var items=ds.map(function(d){
+    var label=shortTarget(d); if(d.type==='divestiture') label='Sold N. Georgia ops to Shaw';
+    var lines=wrapText(label,20).slice(0,3);
+    var nf=(FMETA.loaded)?filesForDeal(p.id,d).length:0;
+    var labH=lines.length*lineH+(nf?12:0);
+    return {d:d, x:left+(right-left)*(((+d.year)-2000)/26), lines:lines, nf:nf, h:2*r+6+labH};
+  });
+  // candidate centers
+  var cands=[]; for(var c=top+r; c<=bottom-r-20; c+=6) cands.push(c);
+  var placedRects=[];
+  function rectsFor(it,yc){
+    var w=Math.max(2*r, Math.min(150, Math.max.apply(null,it.lines.map(function(l){return l.length;}))*6.6+8));
+    var bub={x1:it.x-r-3,x2:it.x+r+3,y1:yc-r-3,y2:yc+r+3};
+    var lab={x1:it.x-w/2,x2:it.x+w/2,y1:yc+r+2,y2:yc+r+6+(it.h-2*r-6)};
+    return [bub,lab];
+  }
+  function hit(a,b){ return !(a.x2<b.x1||b.x2<a.x1||a.y2<b.y1||b.y2<a.y1); }
+  var mid=(top+bottom)/2;
+  items.forEach(function(it){
+    var best=null, bestScore=1e9;
+    cands.forEach(function(yc){
+      if(yc+r+6+(it.h-2*r-6) > bottom) return;
+      var rs=rectsFor(it,yc);
+      var bad=false;
+      for(var i=0;i<placedRects.length && !bad;i++){ for(var j=0;j<rs.length && !bad;j++){ if(hit(placedRects[i],rs[j])) bad=true; } }
+      if(bad) return;
+      var score=Math.abs(yc-mid);
+      if(score<bestScore){ bestScore=score; best=yc; }
+    });
+    if(best==null){ best=mid; }
+    it.yc=best;
+    rectsFor(it,best).forEach(function(rr){placedRects.push(rr);});
+  });
+  // connectors first
+  items.forEach(function(it){ E('line',{x1:cx,y1:cy+32,x2:it.x,y2:it.yc,stroke:p.color,'stroke-width':1.1,opacity:.22},svg); });
+  // year guides
+  items.forEach(function(it){ E('line',{x1:it.x,y1:it.yc+r,x2:it.x,y2:axisY,stroke:'#e6e0d2','stroke-width':1,'stroke-dasharray':'2 4'},svg); });
+  items.forEach(function(it){
+    var d=it.d;
+    var g=E('g',{'class':'node'},svg);
+    var c=E('circle',{cx:it.x,cy:it.yc,r:r,fill:dealColor(d),stroke:'#fff','stroke-width':2.5},g);
+    if(d.side==='supplier'){ c.setAttribute('stroke','#222'); c.setAttribute('stroke-dasharray','5 3'); }
+    if(d.type!=='acquisition'){ c.setAttribute('fill','#fff'); c.setAttribute('stroke',dealColor(d)); }
+    if(matchesQ(d) || state.dealFocus===d.id){ c.setAttribute('stroke','#e0a100'); c.setAttribute('stroke-width','5'); }
+    else if(state.q) g.setAttribute('opacity','.3');
+    var yt=E('text',{x:it.x,y:it.yc+5,'text-anchor':'middle','font-size':13.5,'font-weight':700,fill:d.type!=='acquisition'?'#333':'#fff'},g); yt.textContent=d.year;
+    var ly=it.yc+r+16;
+    var lw=Math.max.apply(null,it.lines.map(function(l){return l.length;}))*6.4+8;
+    var lh=it.lines.length*lineH+(it.nf?12:0)+4;
+    g.insertBefore(E('rect',{x:it.x-lw/2,y:ly-11,width:lw,height:lh,fill:'#fff',opacity:.88,rx:3}), c.nextSibling);
+    var lt=E('text',{x:it.x,y:ly,'text-anchor':'middle','font-size':11.5,fill:'#1f2933','font-weight':600},g);
+    it.lines.forEach(function(l,k){ var ts=E('tspan',{x:it.x,dy:k===0?0:lineH},lt); ts.textContent=l; });
+    if(it.nf){ var ft=E('text',{x:it.x,y:ly+it.lines.length*lineH,  'text-anchor':'middle','font-size':10.5,fill:'#6b5b3a'},g); ft.textContent='Your files: '+it.nf; }
+    bindTip(g,function(){ return '<b>'+esc(d.year)+' · '+esc(d.target)+'</b>'+badges(d)+'<br>'+esc(d.made)+(d.value?'<br>Value: '+esc(d.value):'')+'<br><i>'+esc((d.tags||[]).join(', '))+'</i>'+(FMETA.loaded?'<br>Your files: '+filesForDeal(p.id,d).length:''); });
+    g.addEventListener('click',function(){ hideTip(); state.dealFocus=d.id; var nf=FMETA.loaded?filesForDeal(p.id,d):[]; state.fileScope = nf.length? bestAlias(p.id,d) : null; renderPanel(); drawMap(); });
+  });
+  var pg=E('g',{'class':'node'},svg);
+  E('rect',{x:cx-200,y:cy-30,width:400,height:62,rx:31,fill:p.color,stroke:'#fff','stroke-width':3},pg);
+  var pt=E('text',{x:cx,y:cy-2,'text-anchor':'middle',fill:'#fff','font-size':19,'font-weight':700},pg); pt.textContent=p.name;
+  var pt2=E('text',{x:cx,y:cy+18,'text-anchor':'middle',fill:'#fff','font-size':12},pg); pt2.textContent=ds.filter(function(d){return d.type==='acquisition';}).length+' acquisitions shown · '+p.owner;
+  pg.addEventListener('click',function(){ state.dealFocus=null; state.fileScope=null; renderPanel(); drawMap(); });
+  if(!ds.length){ var nt=E('text',{x:W/2,y:mid,'text-anchor':'middle',fill:'#5f6b76','font-size':15},svg); nt.textContent='No deals match the current filters.'; }
+}
+
+/* ---------- summary ---------- */
+function drawSummary(){
+  var cards=document.getElementById('cards'); cards.innerHTML='';
+  PARENTS.forEach(function(p){
+    var ds=parentDeals(p.id); var acq=ds.filter(function(d){return d.type==='acquisition';});
+    var sup=ds.filter(function(d){return d.side==='supplier';}).length;
+    var c=document.createElement('div'); c.className='card'; c.style.borderLeftColor=p.color;
+    c.innerHTML='<h4>'+esc(p.name)+'</h4><div class="n">'+acq.length+'</div><div class="meta">acquisitions shown'+(sup?' · '+sup+' supplier-side':'')+(FMETA.loaded?' · '+fileCount(p.id)+' of your files':'')+'</div>';
+    c.addEventListener('click',function(){ state.focus=p.id; setView('map'); });
+    cards.appendChild(c);
+  });
+  // chart per year
+  var svg=document.getElementById('chart'); svg.innerHTML='';
+  var years=[]; for(var y=state.ymin;y<=state.ymax;y++) years.push(y);
+  var mill=[],sup=[],own=[];
+  years.forEach(function(y){ var ds=DEALS.filter(function(d){return visible(d)&&+d.year===y;});
+    own.push(ds.filter(function(d){return d.type!=='acquisition';}).length);
+    sup.push(ds.filter(function(d){return d.type==='acquisition'&&d.side==='supplier';}).length);
+    mill.push(ds.filter(function(d){return d.type==='acquisition'&&d.side!=='supplier';}).length); });
+  var max=1; years.forEach(function(y,i){ max=Math.max(max,mill[i]+sup[i]+own[i]); });
+  var L=50,B=310,T=20,R=1080, bw=(R-L)/years.length;
+  for(var g=0; g<=max; g++){ var yy=B-(B-T)*g/max; E('line',{x1:L,y1:yy,x2:R,y2:yy,stroke:'#eee7da'},svg); var t=E('text',{x:L-8,y:yy+4,'text-anchor':'end','font-size':11,fill:'#5f6b76'},svg); t.textContent=g; }
+  years.forEach(function(y,i){
+    var x=L+i*bw+bw*0.15, w=bw*0.7, yb=B;
+    [[mill[i],'#1f5f8b'],[sup[i],'#9aa3ab'],[own[i],'#d8c7a1']].forEach(function(s){ if(!s[0]) return; var h=(B-T)*s[0]/max; yb-=h; E('rect',{x:x,y:yb,width:w,height:h,fill:s[1]},svg); });
+    var tot=mill[i]+sup[i]+own[i]; if(tot){ var tt=E('text',{x:x+w/2,y:yb-4,'text-anchor':'middle','font-size':11,fill:'#1f2933'},svg); tt.textContent=tot; }
+    if(years.length<=27){ var yl=E('text',{x:x+w/2,y:B+18,'text-anchor':'middle','font-size':10.5,fill:'#5f6b76',transform:'rotate(-45 '+(x+w/2)+' '+(B+18)+')'},svg); yl.textContent=y; }
+  });
+  // relevance chart
+  var s2=document.getElementById('chart2'); s2.innerHTML='';
+  var cats=TAGS.filter(function(t){return t!=='ownership change';});
+  var vals=cats.map(function(t){return DEALS.filter(function(d){return visible(d)&&d.tags.indexOf(t)>=0;}).length;});
+  var mx=Math.max.apply(null,vals.concat([1]));
+  var rh=230/cats.length;
+  cats.forEach(function(t,i){
+    var y=10+i*rh; var w=(vals[i]/mx)*760;
+    var lab=E('text',{x:190,y:y+rh/2+4,'text-anchor':'end','font-size':12.5,fill:'#1f2933'},s2); lab.textContent=t;
+    E('rect',{x:200,y:y+4,width:Math.max(w,1),height:rh-8,fill:TAGCOLOR[t],rx:3},s2);
+    var v=E('text',{x:206+w,y:y+rh/2+4,'font-size':12,fill:'#1f2933'},s2); v.textContent=vals[i];
+  });
+}
+
+/* ---------- deals table ---------- */
+function drawDeals(){
+  var tb=document.querySelector('#dealTable tbody'); tb.innerHTML='';
+  var ds=DEALS.filter(visible);
+  if(state.q){ ds=ds.filter(matchesQ); }
+  ds.sort(function(a,b){ var k=state.sortK; var va=k==='parent'?P[a.parent].name:(k==='tags'?(a.tags||[]).join(','):a[k]); var vb=k==='parent'?P[b.parent].name:(k==='tags'?(b.tags||[]).join(','):b[k]); if(k==='year'){va=+va;vb=+vb;} return (va>vb?1:va<vb?-1:0)*state.sortDir; });
+  ds.forEach(function(d){
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td>'+esc(d.year)+'</td><td><a href="#" class="plink" data-p="'+d.parent+'">'+esc(P[d.parent].name)+'</a></td><td>'+esc(d.target)+badges(d)+'</td><td>'+esc(d.made)+'</td><td>'+esc(d.value||'—')+'</td><td>'+tagHtml(d)+'</td><td><a href="'+esc(d.source_url)+'" target="_blank" rel="noopener">source</a></td>';
+    tb.appendChild(tr);
+  });
+  document.getElementById('dealCount').textContent=ds.length+' deals'+(state.q?' matching “'+state.q+'”':'')+' · click a column heading to sort';
+  tb.querySelectorAll('.plink').forEach(function(el){ el.addEventListener('click',function(e){e.preventDefault(); state.focus=el.getAttribute('data-p'); setView('map');}); });
+}
+
+/* ---------- controls ---------- */
+function setView(v){ state.view=v; document.querySelectorAll('.tabs button[data-view]').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-view')===v); }); document.querySelectorAll('.view').forEach(function(el){ el.classList.toggle('active', el.id==='view-'+v); }); renderAll(); }
+function focusParent(pid, dealId){ var wasPhone=isPhone(); state.focus=pid; state.dealFocus=dealId||null; state.fileScope=null; if(dealId && FMETA.loaded){ var d=DEALS.filter(function(x){return x.id===dealId;})[0]; if(d && filesForDeal(pid,d).length) state.fileScope=bestAlias(pid,d); } if(state.view!=='map') setView('map'); else renderAll(); if(wasPhone && pid){ setTimeout(function(){ var pn=document.getElementById('panel'); var y=pn.getBoundingClientRect().top+window.pageYOffset-4; window.scrollTo({top:Math.max(0,y),behavior:'smooth'}); },60); } }
+function isPhone(){ return window.matchMedia('(max-width:760px)').matches; }
+function renderMillList(){
+  var box=document.getElementById('millList'); box.innerHTML='';
+  PARENTS.forEach(function(p){
+    var ds=parentDeals(p.id); var n=ds.filter(function(d){return d.type==='acquisition';}).length;
+    var b=document.createElement('button'); b.type='button'; b.className='millbtn'+(p.kind==='supplier'?' sup':''); b.style.background=p.color; b.setAttribute('data-p',p.id);
+    var hit=state.q && (p.name.toLowerCase().indexOf(state.q)>=0 || ds.some(matchesQ));
+    if(hit) b.style.boxShadow='0 0 0 4px #e0a100'; else if(state.q) b.style.opacity='.45';
+    b.innerHTML='<div><div class="nm">'+esc(p.name)+'</div><div class="ow">'+esc(p.owner)+'</div></div><div class="ct">'+n+' acquisition'+(n===1?'':'s')+' ›</div>';
+    b.addEventListener('click',function(){ hideTip(); focusParent(p.id); });
+    box.appendChild(b);
+  });
+}
+function renderAll(){ drawMap(); renderMillList(); drawSummary(); drawDeals(); renderPanel();
+  var vm=document.getElementById('view-map'); vm.classList.toggle('focused',!!state.focus); vm.classList.toggle('overview',!state.focus);
+  document.querySelector('main').classList.toggle('focused',!!state.focus && state.view==='map');
+}
+
+function buildChips(){
+  var c=document.getElementById('tagChips');
+  TAGS.forEach(function(t){ var s=document.createElement('span'); s.className='chip'; s.setAttribute('data-t',t); s.innerHTML='<span class="dot" style="background:'+TAGCOLOR[t]+'"></span>'+esc(t); s.addEventListener('click',function(){ state.tags[t]=!state.tags[t]; s.classList.toggle('off',!state.tags[t]); renderAll(); }); c.appendChild(s); });
+  var lg=document.getElementById('legend');
+  lg.innerHTML=TAGS.map(function(t){return '<span><i style="background:'+TAGCOLOR[t]+'"></i>'+esc(t)+'</span>';}).join('')+'<span><i style="background:#fff;border:2px dashed #333"></i>dashed outline = supplier-side</span>';
+}
+document.querySelectorAll('.tabs button[data-view]').forEach(function(b){ b.addEventListener('click',function(){ setView(b.getAttribute('data-view')); }); });
+document.getElementById('printBtn').addEventListener('click',function(){ window.print(); });
+document.getElementById('supChip').addEventListener('click',function(){ state.supplier=!state.supplier; this.classList.toggle('off',!state.supplier); renderAll(); });
+document.getElementById('ownChip').addEventListener('click',function(){ state.own=!state.own; this.classList.toggle('off',!state.own); renderAll(); });
+document.getElementById('resetBtn').addEventListener('click',function(){ state.q=''; document.getElementById('q').value=''; state.ymin=2000; state.ymax=2026; ymin.value=2000; ymax.value=2026; state.supplier=true; state.own=true; TAGS.forEach(function(t){state.tags[t]=true;}); document.querySelectorAll('.chip').forEach(function(c){c.classList.remove('off');}); updateYears(); renderAll(); });
+var ymin=document.getElementById('ymin'), ymax=document.getElementById('ymax');
+function updateYears(){ document.getElementById('yval').textContent=state.ymin+' – '+state.ymax; }
+function onYear(){ var a=+ymin.value,b=+ymax.value; if(a>b){ if(this===ymin) b=a; else a=b; ymin.value=a; ymax.value=b; } state.ymin=a; state.ymax=b; updateYears(); renderAll(); }
+ymin.addEventListener('input',onYear); ymax.addEventListener('input',onYear);
+var q=document.getElementById('q');
+q.addEventListener('input',function(){ state.q=q.value.trim().toLowerCase(); renderAll(); });
+q.addEventListener('keydown',function(e){ if(e.key==='Enter' && state.q){ var hit=DEALS.filter(function(d){return visible(d)&&matchesQ(d);})[0]; if(!hit){ var pp=PARENTS.filter(function(p){return p.name.toLowerCase().indexOf(state.q)>=0;})[0]; if(pp) focusParent(pp.id); return; } state.focus=hit.parent; state.dealFocus=hit.id; if(FMETA.loaded && filesForDeal(hit.parent,hit).length) state.fileScope=bestAlias(hit.parent,hit); setView('map'); } });
+document.querySelectorAll('table.deals th[data-k]').forEach(function(th){ th.addEventListener('click',function(){ var k=th.getAttribute('data-k'); if(state.sortK===k) state.sortDir*=-1; else {state.sortK=k; state.sortDir=1;} drawDeals(); }); });
+
+document.addEventListener('touchstart',hideTip,{passive:true});
+window.addEventListener('resize',function(){ renderAll(); });
+buildChips(); updateYears(); renderAll();
+window.__app={state:state, focusParent:focusParent, setView:setView};
+})();
+</script>
+</body>
+</html>
